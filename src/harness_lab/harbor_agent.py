@@ -1,0 +1,82 @@
+"""Run a LangGraph workflow as a Harbor "external" agent.
+
+The graph runs here (host). Every node acts inside the task container via
+environment.exec(): code nodes run checks, agent nodes run Pi in the container,
+and Pi talks to your local llama-server.
+
+  evals/run.sh harness_lab.harbor_agent:LangGraphHarness -p tasks/
+  evals/run.sh harness_lab.harbor_agent:LangGraphHarness -p tasks/ --ak check_cmd="pytest -q"
+"""
+
+from __future__ import annotations
+
+import json
+
+from harbor.agents.base import BaseAgent
+from harbor.agents.installed.node_install import nvm_node_install_snippet
+from harbor.environments.base import BaseEnvironment
+from harbor.models.agent.context import AgentContext
+
+from .config import settings
+from .graphs import bugfix
+from .prompts import skills_dir
+from .runners import HarborRunner
+
+PI_PACKAGE = "@earendil-works/pi-coding-agent"
+
+
+class LangGraphHarness(BaseAgent):
+    def __init__(self, *args, check_cmd: str = "python -m pytest -q", max_tries: int = 3,
+                 workdir: str = "/app", **kwargs):
+        super().__init__(*args, **kwargs)
+        self.check_cmd = check_cmd
+        self.max_tries = int(max_tries)
+        self.workdir = workdir
+
+    @staticmethod
+    def name() -> str:
+        return "langgraph-harness"
+
+    def version(self) -> str | None:
+        return "0.1.0"
+
+    async def setup(self, environment: BaseEnvironment) -> None:
+        # 1. Node + Pi inside the container (needs curl and a glibc image).
+        await environment.exec(
+            f"{nvm_node_install_snippet()} && "
+            f"npm install -g --ignore-scripts {PI_PACKAGE}@{settings.pi_version} && pi --version",
+            timeout_sec=900,
+        )
+        # 2. Point Pi at the local model server (same models.json shape Harbor's Pi agent writes).
+        models = {
+            "providers": {
+                "local": {
+                    "baseUrl": settings.base_url,
+                    "apiKey": "dummy",
+                    "api": "openai-completions",
+                    "models": [{"id": settings.main_model}, {"id": settings.small_model}],
+                }
+            }
+        }
+        blob = json.dumps(models).replace("'", "'\\''")
+        await environment.exec(
+            f"mkdir -p /tmp/hl-pi && printf '%s' '{blob}' > /tmp/hl-pi/models.json"
+        )
+        # 3. Factory skills -> Pi's skills dir (same place Harbor's Pi agent uses).
+        if any(skills_dir().iterdir()):
+            await environment.exec("mkdir -p $HOME/.agents/skills")
+            await environment.upload_dir(skills_dir(), "/tmp/hl-skills")
+            await environment.exec("cp -r /tmp/hl-skills/* $HOME/.agents/skills/")
+
+    async def run(self, instruction: str, environment: BaseEnvironment,
+                  context: AgentContext) -> None:
+        runner = HarborRunner(environment, cwd=self.workdir)
+        graph = bugfix.build(runner, check_cmd=self.check_cmd)
+        final = await graph.ainvoke({
+            "task": instruction,
+            "tries": 0,
+            "max_tries": self.max_tries,
+            "auto_approve": True,   # no human during evals
+        })
+        # Harbor's verifier decides the reward; this is just for the logs.
+        self.logger.info("graph outcome=%s tries=%s", final.get("outcome"), final.get("tries"))

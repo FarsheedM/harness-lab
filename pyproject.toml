@@ -1,0 +1,29 @@
+[project]
+name = "harness-lab"
+version = "0.1.0"
+description = "Local software factory: LangGraph workflows + Pi + local Qwen, measured with Harbor"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "langgraph==1.2.24",
+    "langgraph-checkpoint-sqlite==3.1.3",
+    "harbor==0.27.0",
+    "pyyaml==6.0.4",
+]
+
+[project.optional-dependencies]
+# Phase 5: tracing
+tracing = ["langfuse==5.2.0"]
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/harness_lab"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
