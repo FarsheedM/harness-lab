@@ -1,19 +1,19 @@
-"""Phase 3 workflow:  plan -> implement -> check -(fail, capped)-> implement
+"""Starting workflow (course M3):  plan -> implement -> check -(fail, capped)-> implement
                                               \\-(pass)-> approve -> done
 
-Later phases add nodes here (context, review, best-of-N, router) -- one change at a time,
-measured with Harbor each time.
+Later course modules add nodes here (context, review, best-of-N, router) -- one change at a time,
+measured with the eval harness (harness_lab_evals) each time.
 """
 
 from __future__ import annotations
 
 from langgraph.graph import END, START, StateGraph
 
-from ..nodes import agent_node, check_node, count_try, gate_node
-from ..runners import Runner
-from ..state import BugfixState
+from ...nodes import agent_node, check_node, count_try, gate_node
+from ...runners import Runner
+from .state import BugfixState
 
-# Prompts live in factory/agents/*.md, rules in factory/steering/*.md.
+# Prompts live in prompts/agents/*.md, rules in prompts/steering/*.md.
 # This file only decides the flow.
 
 

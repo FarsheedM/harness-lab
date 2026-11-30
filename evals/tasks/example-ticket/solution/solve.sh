@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reference fix. Check the task itself with:  uv run harbor run -p tasks/example-ticket -a oracle
+# Reference fix. Check the task itself with:  uv run harbor run -p evals/tasks/example-ticket -a oracle
 cat > /app/pricing.py <<'EOF'
 def total_price(items, discount_percent=0):
     """Sum of price * qty, minus a percentage discount, rounded to 2 decimals."""

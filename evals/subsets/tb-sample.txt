@@ -1,0 +1,10 @@
+terminal-bench/cobol-modernization
+terminal-bench/constraints-scheduling
+terminal-bench/crack-7z-hash
+terminal-bench/fix-git
+terminal-bench/kv-store-grpc
+terminal-bench/mteb-leaderboard
+terminal-bench/mteb-retrieve
+terminal-bench/overfull-hbox
+terminal-bench/prove-plus-comm
+terminal-bench/raman-fitting

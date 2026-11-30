@@ -1,23 +1,25 @@
 #!/usr/bin/env bash
-# Run a Harbor eval against the local model.
+# Run a Harbor eval against the remote model server (OpenAI-compatible, in the LAN).
 #
 # Usage:
 #   evals/run.sh <agent> <source> [extra harbor args...]
 #
-#   <agent>   pi                                    -> baseline (Harbor's built-in Pi)
-#             harness_lab.harbor_agent:LangGraphHarness -> your graph harness
+#   <agent>   pi                                           -> baseline (Harbor's built-in Pi)
+#             harness_lab_evals.harbor_agent:LangGraphHarness -> your workflow
 #   <source>  -d <dataset@version>   or   -p <path/to/tasks>
 #
 # Examples:
-#   evals/run.sh pi -d terminal-bench-sample@2.0
-#   evals/run.sh pi -d swebench-verified@1.0 $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
-#   evals/run.sh harness_lab.harbor_agent:LangGraphHarness -p tasks/
+#   evals/run.sh pi -p evals/tasks/
+#   evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
+#   evals/run.sh pi -d swe-bench/swe-bench-verified $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
+#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
+#
+# Settings: .env (see .env.example); defaults come from src/harness_lab/config.py.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] && set -a && . ./.env && set +a
-: "${HL_BASE_URL:?set HL_BASE_URL (see .env.example)}"
-: "${HL_MAIN_MODEL:?set HL_MAIN_MODEL}"
+eval "$(uv run --quiet python -m harness_lab.config)"
 
 AGENT="$1"; shift
 

@@ -21,9 +21,9 @@ MODELS = {"main": settings.main_model, "small": settings.small_model}
 
 def agent_node(runner: Runner, agent: str, save_as: str | None = None,
                model: str | None = None):
-    """Run Pi as the agent defined in factory/agents/<agent>.md.
+    """Run Pi as the agent defined in prompts/agents/<agent>.md.
 
-    The prompt = factory/steering/*.md + the agent's template filled from the state.
+    The prompt = prompts/steering/*.md + the agent's template filled from the state.
     `model` overrides the agent file's `model: main|small`.
     """
     spec = load_agent(agent)

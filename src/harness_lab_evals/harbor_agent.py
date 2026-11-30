@@ -2,10 +2,10 @@
 
 The graph runs here (host). Every node acts inside the task container via
 environment.exec(): code nodes run checks, agent nodes run Pi in the container,
-and Pi talks to your local llama-server.
+and Pi talks to the remote OpenAI-compatible model server (settings.base_url).
 
-  evals/run.sh harness_lab.harbor_agent:LangGraphHarness -p tasks/
-  evals/run.sh harness_lab.harbor_agent:LangGraphHarness -p tasks/ --ak check_cmd="pytest -q"
+  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
+  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/ --ak check_cmd="pytest -q"
 """
 
 from __future__ import annotations
@@ -17,10 +17,11 @@ from harbor.agents.installed.node_install import nvm_node_install_snippet
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext
 
-from .config import settings
-from .graphs import bugfix
-from .prompts import skills_dir
-from .runners import HarborRunner
+from harness_lab.config import settings
+from harness_lab.prompts import skills_dir
+from harness_lab.workflows import bugfix
+
+from .runner import HarborRunner
 
 PI_PACKAGE = "@earendil-works/pi-coding-agent"
 
@@ -47,14 +48,16 @@ class LangGraphHarness(BaseAgent):
             f"npm install -g --ignore-scripts {PI_PACKAGE}@{settings.pi_version} && pi --version",
             timeout_sec=900,
         )
-        # 2. Point Pi at the local model server (same models.json shape Harbor's Pi agent writes).
+        # 2. Point Pi at the remote model server (same models.json shape Harbor's Pi agent
+        #    writes). apiKey is an env reference; HarborRunner passes LOCAL_KEY per call.
+        model_ids = dict.fromkeys([settings.main_model, settings.small_model])
         models = {
             "providers": {
                 "local": {
                     "baseUrl": settings.base_url,
-                    "apiKey": "dummy",
+                    "apiKey": f"${settings.api_key_env}",
                     "api": "openai-completions",
-                    "models": [{"id": settings.main_model}, {"id": settings.small_model}],
+                    "models": [{"id": m} for m in model_ids],
                 }
             }
         }
@@ -62,7 +65,7 @@ class LangGraphHarness(BaseAgent):
         await environment.exec(
             f"mkdir -p /tmp/hl-pi && printf '%s' '{blob}' > /tmp/hl-pi/models.json"
         )
-        # 3. Factory skills -> Pi's skills dir (same place Harbor's Pi agent uses).
+        # 3. prompts/skills -> Pi's skills dir (same place Harbor's Pi agent uses).
         if any(skills_dir().iterdir()):
             await environment.exec("mkdir -p $HOME/.agents/skills")
             await environment.upload_dir(skills_dir(), "/tmp/hl-skills")
@@ -70,7 +73,7 @@ class LangGraphHarness(BaseAgent):
 
     async def run(self, instruction: str, environment: BaseEnvironment,
                   context: AgentContext) -> None:
-        runner = HarborRunner(environment, cwd=self.workdir)
+        runner = HarborRunner(environment, cwd=self.workdir, api_key=settings.api_key())
         graph = bugfix.build(runner, check_cmd=self.check_cmd)
         final = await graph.ainvoke({
             "task": instruction,

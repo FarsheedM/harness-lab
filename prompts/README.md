@@ -1,4 +1,4 @@
-# factory/ – the markdown layer of the harness
+# prompts/ – the markdown layer of the harness
 
 Code (`src/harness_lab/`) decides **what must happen**: order, loops, checks, gates.
 These files decide **how the model should work**. Edit them to run prompt experiments

@@ -1,8 +1,8 @@
-"""Loads the markdown layer of the harness from factory/.
+"""Loads the markdown layer of the harness from prompts/.
 
-  factory/steering/*.md      -> rules prepended to every agent prompt
-  factory/agents/<name>.md   -> frontmatter (name, description, model) + prompt template
-  factory/skills/<name>/     -> Pi skills, copied into the container by harbor_agent.py
+  prompts/steering/*.md      -> rules prepended to every agent prompt
+  prompts/agents/<name>.md   -> frontmatter (name, description, model) + prompt template
+  prompts/skills/<name>/     -> Pi skills (the eval harness copies them into the container)
 """
 
 from __future__ import annotations
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import yaml
 
-FACTORY_DIR = Path(os.environ.get("HL_FACTORY_DIR",
-                                  Path(__file__).resolve().parents[2] / "factory"))
+PROMPTS_DIR = Path(os.environ.get("HL_PROMPTS_DIR",
+                                  Path(__file__).resolve().parents[2] / "prompts"))
 
 
 @dataclass(frozen=True)
@@ -27,8 +27,8 @@ class AgentSpec:
 
 
 @cache
-def load_agent(name: str, factory_dir: Path = FACTORY_DIR) -> AgentSpec:
-    text = (factory_dir / "agents" / f"{name}.md").read_text()
+def load_agent(name: str, prompts_dir: Path = PROMPTS_DIR) -> AgentSpec:
+    text = (prompts_dir / "agents" / f"{name}.md").read_text()
     meta, body = _split_frontmatter(text)
     return AgentSpec(
         name=meta.get("name", name),
@@ -39,19 +39,19 @@ def load_agent(name: str, factory_dir: Path = FACTORY_DIR) -> AgentSpec:
 
 
 @cache
-def load_steering(factory_dir: Path = FACTORY_DIR) -> str:
-    files = sorted((factory_dir / "steering").glob("*.md"))
+def load_steering(prompts_dir: Path = PROMPTS_DIR) -> str:
+    files = sorted((prompts_dir / "steering").glob("*.md"))
     return "\n\n".join(f.read_text().strip() for f in files)
 
 
-def skills_dir(factory_dir: Path = FACTORY_DIR) -> Path:
-    return factory_dir / "skills"
+def skills_dir(prompts_dir: Path = PROMPTS_DIR) -> Path:
+    return prompts_dir / "skills"
 
 
-def render(spec: AgentSpec, state: dict, factory_dir: Path = FACTORY_DIR) -> str:
+def render(spec: AgentSpec, state: dict, prompts_dir: Path = PROMPTS_DIR) -> str:
     """Steering rules + the agent's template filled from the state."""
     body = spec.template.format_map(_Default(state))
-    steering = load_steering(factory_dir)
+    steering = load_steering(prompts_dir)
     return f"{steering}\n\n---\n\n{body}" if steering else body
 
 
