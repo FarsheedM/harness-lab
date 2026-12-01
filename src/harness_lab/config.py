@@ -6,8 +6,8 @@ from dataclasses import dataclass
 # Model server: an OpenAI-compatible endpoint on another machine in the LAN.
 # The same URL is used from this host and from inside Docker containers,
 # so the host must be an address both can reach (LAN IP, not localhost).
-_HOST = os.environ.get("HL_LLM_HOST") or "192.168.0.30"
-_PORT = os.environ.get("HL_LLM_PORT") or "8080"
+_HOST = os.environ.get("HL_LLM_HOST") or "192.168.0.8"
+_PORT = os.environ.get("HL_LLM_PORT") or "8320"
 _MAIN = os.environ.get("HL_MAIN_MODEL") or "qwen3.8-flash-next"
 
 
