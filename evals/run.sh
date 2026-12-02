@@ -12,12 +12,11 @@
 #   evals/run.sh pi -d terminal-bench-sample@2.0                     # smoke run
 #   evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
 #   evals/run.sh pi -d swe-bench/swe-bench-verified $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
-#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d terminal-bench-sample@2.0
+#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
+#   WITH_SKILLS=1 evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
 #
-# For pi this is the same as (values from .env):
-#   OPENAI_API_KEY=$LOCAL_KEY uv run harbor run -d terminal-bench-sample@2.0 -a pi \
-#     -m openai/$HL_MAIN_MODEL --base-url $HL_BASE_URL \
-#     --api-format openai_chat_completions --api-key-name OPENAI_API_KEY
+# WITH_SKILLS=1 adds prompts/skills/ to the run (default off, for a clean baseline).
+# WITH_STEERING=1 appends prompts/steering/*.md to every task instruction (default off).
 #
 # Settings: .env (see .env.example); defaults come from src/harness_lab/config.py.
 set -euo pipefail
@@ -33,11 +32,26 @@ export OPENAI_API_KEY="$LOCAL_KEY"
 
 MODEL_ARGS=()
 if [ "$AGENT" = "pi" ]; then
-  # "openai/" = OpenAI-compatible provider; the server speaks chat completions.
-  MODEL_ARGS+=(-m "openai/$HL_MAIN_MODEL" --api-format openai_chat_completions)
-else
-  # Custom agents read the endpoint from harness_lab.config themselves.
-  MODEL_ARGS+=(-m "$HL_MAIN_MODEL" --skip-model-parsing-and-provider-mapping)
+  # Harbor's Pi integration needs the API format for a custom endpoint.
+  AGENT_ARGS+=(--ak model_api=openai-completions)
+fi
+
+# Skills: off by default, so a baseline run stays a baseline. WITH_SKILLS=1 hands every
+# folder in prompts/skills/ to Harbor (--skill); Pi copies them to ~/.agents/skills/.
+SKILL_ARGS=()
+if [ "${WITH_SKILLS:-0}" = "1" ]; then
+  SKILL_ARGS+=(--skill ./prompts/skills)
+fi
+
+# Steering: off by default. The Pi agent inside Harbor does not read prompts/steering/, so
+# WITH_STEERING=1 appends every prompts/steering/*.md to each task's instruction
+# (--extra-instruction-path). It works for any agent, but it lands in the user message,
+# not in the system prompt.
+STEERING_ARGS=()
+if [ "${WITH_STEERING:-0}" = "1" ]; then
+  for f in prompts/steering/*.md; do
+    STEERING_ARGS+=(--extra-instruction-path "$PWD/$f")
+  done
 fi
 
 exec uv run harbor run \
@@ -46,4 +60,8 @@ exec uv run harbor run \
   --api-key-name OPENAI_API_KEY \
   --base-url "$HL_BASE_URL" \
   --n-concurrent 1 \
+  --api-format openai_chat_completions \
+  "${AGENT_ARGS[@]}" \
+  ${SKILL_ARGS[@]+"${SKILL_ARGS[@]}"} \
+  ${STEERING_ARGS[@]+"${STEERING_ARGS[@]}"} \
   "$@"
