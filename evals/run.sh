@@ -1,18 +1,23 @@
 #!/usr/bin/env bash
-# Run a Harbor eval against the remote model server (OpenAI-compatible, in the LAN).
+# Run a Harbor eval on a built-in registry dataset against the remote model server
+# (OpenAI-compatible, in the LAN).
 #
 # Usage:
-#   evals/run.sh <agent> <source> [extra harbor args...]
+#   evals/run.sh <agent> -d <dataset@version> [extra harbor args...]
 #
-#   <agent>   pi                                           -> baseline (Harbor's built-in Pi)
+#   <agent>   pi                                              -> baseline (Harbor's built-in Pi)
 #             harness_lab_evals.harbor_agent:LangGraphHarness -> your workflow
-#   <source>  -d <dataset@version>   or   -p <path/to/tasks>
 #
 # Examples:
-#   evals/run.sh pi -p evals/tasks/
+#   evals/run.sh pi -d terminal-bench-sample@2.0                     # smoke run
 #   evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
 #   evals/run.sh pi -d swe-bench/swe-bench-verified $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
-#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
+#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d terminal-bench-sample@2.0
+#
+# For pi this is the same as (values from .env):
+#   OPENAI_API_KEY=$LOCAL_KEY uv run harbor run -d terminal-bench-sample@2.0 -a pi \
+#     -m openai/$HL_MAIN_MODEL --base-url $HL_BASE_URL \
+#     --api-format openai_chat_completions --api-key-name OPENAI_API_KEY
 #
 # Settings: .env (see .env.example); defaults come from src/harness_lab/config.py.
 set -euo pipefail
@@ -23,18 +28,22 @@ eval "$(uv run --quiet python -m harness_lab.config)"
 
 AGENT="$1"; shift
 
-AGENT_ARGS=()
+# Harbor reads the key from the env var named by --api-key-name.
+export OPENAI_API_KEY="$LOCAL_KEY"
+
+MODEL_ARGS=()
 if [ "$AGENT" = "pi" ]; then
-  # Harbor's Pi integration needs the API format for a custom endpoint.
-  AGENT_ARGS+=(--ak model_api=openai-completions)
+  # "openai/" = OpenAI-compatible provider; the server speaks chat completions.
+  MODEL_ARGS+=(-m "openai/$HL_MAIN_MODEL" --api-format openai_chat_completions)
+else
+  # Custom agents read the endpoint from harness_lab.config themselves.
+  MODEL_ARGS+=(-m "$HL_MAIN_MODEL" --skip-model-parsing-and-provider-mapping)
 fi
 
 exec uv run harbor run \
   -a "$AGENT" \
-  -m "$HL_MAIN_MODEL" \
-  --skip-model-parsing-and-provider-mapping \
-  --api-key-name LOCAL_KEY \
+  "${MODEL_ARGS[@]}" \
+  --api-key-name OPENAI_API_KEY \
   --base-url "$HL_BASE_URL" \
   --n-concurrent 1 \
-  "${AGENT_ARGS[@]}" \
   "$@"

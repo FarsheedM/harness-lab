@@ -1,1 +1,0 @@
-# farsheed/example-ticket

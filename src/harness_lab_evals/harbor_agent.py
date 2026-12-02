@@ -4,8 +4,9 @@ The graph runs here (host). Every node acts inside the task container via
 environment.exec(): code nodes run checks, agent nodes run Pi in the container,
 and Pi talks to the remote OpenAI-compatible model server (settings.base_url).
 
-  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
-  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/ --ak check_cmd="pytest -q"
+  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d terminal-bench-sample@2.0 --ak check_cmd="true"
+  evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d swe-bench/swe-bench-verified \
+    $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
 """
 
 from __future__ import annotations

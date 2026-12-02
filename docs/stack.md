@@ -20,7 +20,7 @@
 | Workflow engine | LangGraph v1 | Microsoft Agent Framework, Temporal | explicit graphs, checkpoints, `interrupt()`, subgraphs, `Send`; the factory is built on it |
 | Prompt layer | markdown in `prompts/` (steering, agents, skills) | prompts in code | tune prompts without code changes; Pi reads skills/AGENTS.md natively |
 | Sandbox | Docker (OrbStack) + git worktrees | Apple `container` | same isolation Harbor uses |
-| Evals | Harbor | – | public datasets + own tickets |
+| Evals | Harbor | – | built-in registry datasets (Terminal-Bench, SWE-bench Verified); own tickets later (course M12) |
 | Tracing | Langfuse (self-hosted) | LangSmith | local, per-node traces |
 | Code knowledge | repo map (tree-sitter) → code graph | ctags | right files to the agent |
 | Docs knowledge | sqlite-vec / LanceDB + Qwen3-Embedding | Chroma | small local RAG |
