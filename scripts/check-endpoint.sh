@@ -40,8 +40,24 @@ curl -fsS --max-time 300 -H "Authorization: Bearer $KEY" -H "Content-Type: appli
 echo "ok: chat completion on '$HL_MAIN_MODEL' ($(( $(date +%s) - start ))s)"
 
 if [ "${1:-}" != "--no-docker" ]; then
-  docker run --rm curlimages/curl:8.17.0 -fsS --max-time 10 \
-    -H "Authorization: Bearer $KEY" "$BASE/models" >/dev/null \
-    || { echo "FAIL: $BASE not reachable from inside Docker (check LAN IP / firewall)" >&2; exit 1; }
-  echo "ok: reachable from inside Docker"
+  docker info >/dev/null 2>&1 \
+    || { echo "FAIL: Docker/Podman daemon not reachable (try: podman machine start)" >&2; exit 1; }
+
+  # The Podman machine defaults to gVisor (runsc), which rejects SELinux labels
+  # ("SELinux is not supported: ... OCI runtime error"). Disable labels per container
+  # instead of changing the machine's runtime config.
+  rc=0
+  docker run --rm --security-opt label=disable curlimages/curl:8.17.0 -fsS --max-time 10 \
+    -H "Authorization: Bearer $KEY" "$BASE/models" >/dev/null || rc=$?
+  case $rc in
+    0) echo "ok: reachable from inside Docker" ;;
+    125|126|127)
+      echo "FAIL: container did not start (docker exit $rc); see the runtime error above" >&2
+      exit 1 ;;
+    *)
+      echo "FAIL: $BASE not reachable from inside Docker (curl exit $rc)." >&2
+      echo "      If 'podman machine ssh curl $BASE/models' also fails, allow Local Network" >&2
+      echo "      access for podman/gvproxy/vfkit in macOS Privacy & Security, then restart the machine." >&2
+      exit 1 ;;
+  esac
 fi

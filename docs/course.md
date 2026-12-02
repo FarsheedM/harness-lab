@@ -73,7 +73,7 @@ what you meant actually helps the model.
 |---|---|---|---|---|
 | **A** | **The measuring stick** | | | |
 | 0 | Setup | endpoint check, oracle run, Pi smoke test | everything green end to end | |
-| 1 | Eval harness | micro-tasks, scorer, baseline E000 | rerun lands within the spread | |
+| 1 | Eval harness | scorer, baseline E000 on built-in subsets | rerun lands within the spread | |
 | 2 | Traces and error analysis | per-node tracing, failure taxonomy | ranked top-5 failure list | |
 | **B** | **LangGraph and the first workflow** | | | |
 | 3 | Own the starting graph | read, test, extend `workflows/bugfix/graph.py` | graph scored next to E000 | |
@@ -107,8 +107,8 @@ then E is continuous.
 1. `cp .env.example .env` and set `HL_LLM_HOST`, `HL_LLM_PORT`, `HL_MAIN_MODEL`, `HL_SMALL_MODEL` and `LOCAL_KEY`.
 2. `scripts/check-endpoint.sh`: model ids listed, one chat call, endpoint reachable from Docker.
 3. `uv run pytest`: the existing graph and prompt tests.
-4. `uv run harbor run -p evals/tasks/example-ticket -a oracle` scores 1.
-5. `evals/run.sh pi -p evals/tasks/example-ticket`: Pi solves it against the remote model.
+4. `uv run harbor run -d terminal-bench-sample@2.0 -a oracle` scores 1: the tasks are solvable in your Docker setup.
+5. `evals/run.sh pi -d terminal-bench-sample@2.0`: Pi runs end to end against the remote model (the score doesn't matter yet; no infra errors does). The full command and its flags are in the README ("Running evals").
 
 **Done when.** All five are green.
 
@@ -133,11 +133,11 @@ then E is continuous.
 - [On randomness in agentic evals](https://arxiv.org/html/2602.07150)
 - [What does a harness repair?](https://arxiv.org/html/2610.05533)
 
-**Build.**
-1. 5–10 micro-tasks in `evals/tasks/`, modeled on `evals/tasks/example-ticket`. They're small bugs in a tiny repo, each with a hidden test and a reference solution. Make them varied: an off-by-one, the wrong file, a multi-file change, a misleading test name.
+**Build.** All tasks come from built-in Harbor datasets; no custom tasks until M12.
+1. Download one dataset (`uv run harbor dataset download terminal-bench/terminal-bench-2 -o /tmp/hl_ds`) and read two tasks: instruction, environment, verifier and reference solution.
 2. `src/harness_lab_evals/score.py`: read Harbor job dirs and print, per task and overall, the mean, pass@k, pass^k, spread, avg time and tokens, plus a ready-to-paste `results.md` row.
 3. Fixed subsets are already in `evals/subsets/`: `swebench-30.txt` (tuning), `swebench-holdout-20.txt` (frozen) and `tb-sample.txt` (smoke). Read how they were drawn (`evals/subsets/README.md`), and check the tuning set isn't dominated by one repo.
-4. Baseline E000: `evals/run.sh pi -p evals/tasks/ -k 5`, and `swebench-30` with `-k 3`.
+4. Baseline E000: `tb-sample` with `-k 5`, and `swebench-30` with `-k 3` (commands in the README, "M1 – baseline").
 
 **Prove.**
 - Scorer unit tests on hand-made fixtures (all pass, all fail, flaky).
@@ -184,7 +184,7 @@ for the rest of the course.
 
 **Failure.** Code you didn't write is code you can't change safely.
 
-**Eval first.** Run the existing graph on the micro-tasks and `swebench-30`, then compare to E000.
+**Eval first.** Run the existing graph on `tb-sample` and `swebench-30`, then compare to E000.
 
 **Learn.** LangGraph's
 - `StateGraph`
@@ -211,7 +211,7 @@ Also the three node kinds in this repo (agent, code, gate) and the `Runner` seam
 
 **Prove.**
 - Tests that pin today's behavior: the prompt for retry 2 contains the failure tail, the cap is respected, and the gate rejects "no".
-- Eval rows: `evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/ -k 5`, then on `swebench-30` with `-k 3` (`--ak check_cmd="true"` for a pure graph-vs-Pi comparison).
+- Eval rows: `evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt) -k 5`, then on `swebench-30` with `-k 3` (`--ak check_cmd="true"` for a pure graph-vs-Pi comparison; Terminal-Bench tasks have no shared test command, so use it there too).
 
 **Done when.** You can draw the graph from memory, explain every edge, and the graph's row
 sits next to E000.
@@ -347,7 +347,7 @@ Attack these in the order your M2 failure list says, not necessarily in this ord
 **Failure.** Pi is a black box inside your nodes. You can't change its loop, its tools or
 its context handling, or see why it failed.
 
-**Eval first.** The same micro-tasks with Pi as the worker. That's the bar.
+**Eval first.** The same subsets with Pi as the worker. That's the bar.
 
 **Learn.**
 - the agent loop: model → tool calls → observations → stop
@@ -369,9 +369,9 @@ its context handling, or see why it failed.
 
 **Prove.**
 - Tests with a scripted fake model: it stops at the budget, a tool error is fed back, and a malformed tool call is reported to the model.
-- Eval rows: the same workflow with `pi` vs `own` as the worker, on the micro-tasks and `swebench-30`.
+- Eval rows: the same workflow with `pi` vs `own` as the worker, on `tb-sample` and `swebench-30`.
 
-**Done when.** Your worker is scored next to Pi on the micro-tasks and `swebench-30`, and
+**Done when.** Your worker is scored next to Pi on `tb-sample` and `swebench-30`, and
 you can explain the gap from traces.
 
 ## M9 – Tools and guards
@@ -451,7 +451,7 @@ best per tag. Patterns often help one tag and hurt another.
 
 **Eval first.**
 - The bugfix workflow's current score is the bar. Refactoring it onto the library must land within the spread.
-- For the second workflow, build its task set first (5–10 tasks in `evals/tasks/`) and score plain Pi on it.
+- For the second workflow, pick a built-in Harbor dataset (or a fixed subset of one) that fits it, and score plain Pi on it first. List the registry with `uv run harbor dataset list`.
 
 **Learn.**
 - a reusable node library
@@ -484,6 +484,9 @@ run for every registered workflow.
 # Part E – The software factory
 
 ## M12 – Your own tickets
+
+This is the first module with custom Harbor tasks. Until here every eval uses built-in
+datasets; create `evals/tasks/` now.
 
 **Failure.** Public benchmarks may be in the model's training data. Your code is the real test.
 
