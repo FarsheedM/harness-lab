@@ -4,8 +4,8 @@
 - **Status:** kept | dropped | expired
 - **Module:** Mx
 
-## Failure
-What went wrong without it. Link 1–3 example runs / traces.
+## Why
+What it fixes. Link 1–3 example runs / traces if you have them.
 
 ## Change
 The one thing that was added, removed or changed (file / node / prompt).

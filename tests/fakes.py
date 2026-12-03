@@ -1,6 +1,6 @@
 """Shared test doubles. No model, no Docker."""
 
-from harness_lab.runners import Result
+from harness_lab.core.runners import Result
 
 
 class FakeRunner:

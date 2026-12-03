@@ -7,11 +7,12 @@
 - Eval data in `evals/`; prompts in `prompts/`; docs in `docs/`; helper scripts in `scripts/`.
   Create a folder only when a course module needs it.
 - One package per workflow: `src/harness_lab/workflows/<name>/` with `state.py` + `graph.py`.
-  Reusable nodes in `nodes.py`.
+  Shared building blocks live in `src/harness_lab/core/`; reusable nodes in `core/nodes.py`.
+  Workflows import from `core`; `core` never imports a workflow.
 - Separation of concerns: code decides the flow (order, loops, checks, gates);
   prompts, roles, rules and skills live as markdown in `prompts/`. No prompt strings in Python.
-- Nodes never run shell commands directly; they use a `Runner` (`runners.py`).
-- Defaults live only in `config.py`; shell scripts read them via `python -m harness_lab.config`.
+- Nodes never run shell commands directly; they use a `Runner` (`core/runners.py`).
+- Defaults live only in `core/config.py`; shell scripts read them via `python -m harness_lab.core.config`.
 - Every graph change needs a fake-runner test in `tests/` (shared fakes in `tests/fakes.py`).
 - Do not change files under `evals/subsets/` that already have scores.
 - Pin dependency versions exactly.

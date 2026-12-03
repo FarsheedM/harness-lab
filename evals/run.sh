@@ -12,18 +12,18 @@
 #   evals/run.sh pi -d terminal-bench-sample@2.0                     # smoke run
 #   evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
 #   evals/run.sh pi -d swe-bench/swe-bench-verified $(sed 's/^/-i /' evals/subsets/swebench-30.txt) -k 3
-#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -p evals/tasks/
+#   evals/run.sh harness_lab_evals.harbor_agent:LangGraphHarness -d terminal-bench-sample@2.0 --ak check_cmd="true"
 #   WITH_SKILLS=1 evals/run.sh pi -d terminal-bench/terminal-bench-2 $(sed 's/^/-i /' evals/subsets/tb-sample.txt)
 #
 # WITH_SKILLS=1 adds prompts/skills/ to the run (default off, for a clean baseline).
 # WITH_STEERING=1 appends prompts/steering/*.md to every task instruction (default off).
 #
-# Settings: .env (see .env.example); defaults come from src/harness_lab/config.py.
+# Settings: .env (see .env.example); defaults come from src/harness_lab/core/config.py.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] && set -a && . ./.env && set +a
-eval "$(uv run --quiet python -m harness_lab.config)"
+eval "$(uv run --quiet python -m harness_lab.core.config)"
 
 AGENT="$1"; shift
 

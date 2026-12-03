@@ -9,8 +9,8 @@ from __future__ import annotations
 
 from langgraph.graph import END, START, StateGraph
 
-from ...nodes import agent_node, check_node, count_try, gate_node
-from ...runners import Runner
+from ...core.nodes import agent_node, check_node, count_try, gate_node
+from ...core.runners import Runner
 from .state import BugfixState
 
 # Prompts live in prompts/agents/*.md, rules in prompts/steering/*.md.

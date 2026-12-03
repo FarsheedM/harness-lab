@@ -1,8 +1,8 @@
-"""Runner for Harbor task containers. Implements harness_lab.runners.Runner."""
+"""Runner for Harbor task containers. Implements harness_lab.core.runners.Runner."""
 
 from __future__ import annotations
 
-from harness_lab.runners import Result
+from harness_lab.core.runners import Result
 
 # Pi in non-interactive mode; the prompt comes from stdin via $HL_PROMPT
 # (keeps it out of argv and avoids shell quoting problems).

@@ -13,8 +13,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] && set -a && . ./.env && set +a
-# Defaults come from src/harness_lab/config.py (single source).
-eval "$(uv run --quiet python -m harness_lab.config)"
+# Defaults come from src/harness_lab/core/config.py (single source).
+eval "$(uv run --quiet python -m harness_lab.core.config)"
 BASE="$HL_BASE_URL"
 KEY="$LOCAL_KEY"
 

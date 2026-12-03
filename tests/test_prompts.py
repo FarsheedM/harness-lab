@@ -1,6 +1,6 @@
 """The markdown layer: agent files, steering, rendering."""
 
-from harness_lab.prompts import load_agent, load_steering, render, skills_dir
+from harness_lab.core.prompts import load_agent, load_steering, render, skills_dir
 
 
 def test_agent_files_load():

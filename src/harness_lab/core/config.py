@@ -45,5 +45,5 @@ def shell_exports(s: Settings = settings) -> str:
 
 
 if __name__ == "__main__":
-    # eval "$(uv run python -m harness_lab.config)"   (after loading .env)
+    # eval "$(uv run python -m harness_lab.core.config)"   (after loading .env)
     print(shell_exports())

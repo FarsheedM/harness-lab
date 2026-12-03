@@ -1,7 +1,7 @@
 # harness-lab
 
-A local software factory you build yourself on **LangGraph**, module by module and eval first
-(`docs/course.md`). **Pi** is the reference worker, next to a worker agent you build yourself.
+A local software factory you build yourself on **LangGraph**, module by module, every change
+measured (`docs/course.md`). **Pi** is the reference worker, next to a worker agent you build yourself.
 A **self-hosted Qwen** model sits behind an OpenAI-compatible endpoint in your LAN, and
 everything is measured with **Harbor**. No cloud tokens.
 
@@ -29,15 +29,16 @@ A folder is created only when a course module needs it.
 
 ```
 src/harness_lab/            THE FACTORY (no Harbor, no eval code)
-  config.py                 settings from env; the only place with defaults
-  runners.py                Runner protocol + LocalRunner (where commands run)
-  prompts.py                loads prompts/
-  nodes.py                  node factories: agent, check (code), gate
+  core/                     building blocks shared by every workflow
+    config.py               settings from env; the only place with defaults
+    runners.py              Runner protocol + LocalRunner (where commands run)
+    prompts.py              loads prompts/
+    nodes.py                node factories: agent, check (code), gate
   workflows/bugfix/         one package per workflow: state.py + graph.py
 src/harness_lab_evals/      THE EVAL HARNESS (measures the factory)
   harbor_agent.py           LangGraphHarness: a workflow as a Harbor agent
   runner.py                 HarborRunner: Runner inside a Harbor task container
-  (score.py, trajectory.py  you write these in M1/M2)
+  (score.py                 you write this in M1)
 prompts/                    markdown layer: steering/, agents/, skills/  (see prompts/README.md)
 tests/                      fakes.py, test_prompts.py, test_boundaries.py, workflows/
 evals/                      eval data
@@ -88,8 +89,7 @@ the LAN: give the server an API key (and set `LOCAL_KEY`) or firewall it to this
 
 ## Running evals
 
-All evals use datasets that are already in the Harbor registry; there are no custom tasks
-(yet, see course M12). Run `scripts/check-endpoint.sh` first: trials that fail while it
+All evals use datasets that are already in the Harbor registry; there are no custom tasks. Run `scripts/check-endpoint.sh` first: trials that fail while it
 fails are infra errors, not scores.
 
 `evals/run.sh` fills in the endpoint flags from `.env`. Spelled out, a Pi run against the

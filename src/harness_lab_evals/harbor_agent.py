@@ -18,8 +18,8 @@ from harbor.agents.installed.node_install import nvm_node_install_snippet
 from harbor.environments.base import BaseEnvironment
 from harbor.models.agent.context import AgentContext
 
-from harness_lab.config import settings
-from harness_lab.prompts import skills_dir
+from harness_lab.core.config import settings
+from harness_lab.core.prompts import skills_dir
 from harness_lab.workflows import bugfix
 
 from .runner import HarborRunner

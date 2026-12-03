@@ -15,7 +15,7 @@ from pathlib import Path
 import yaml
 
 PROMPTS_DIR = Path(os.environ.get("HL_PROMPTS_DIR",
-                                  Path(__file__).resolve().parents[2] / "prompts"))
+                                  Path(__file__).resolve().parents[3] / "prompts"))
 
 
 @dataclass(frozen=True)
